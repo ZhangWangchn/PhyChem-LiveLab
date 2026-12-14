@@ -70,12 +70,12 @@
     //   window.__lbFail(原因, 详情)：原因 gl（3D 打不开）| old（浏览器太旧）| load（文件没下载下来）| slow（加载太久）| 不给就按报错猜
     //   加载页还在：卡片放在加载页里（后来要是加载完了，跟着加载页一起淡掉）；已经打开了：浮在页面底下，可以关掉
     (function () {
-      var FORM = 'https://derekfuture.feishu.cn/share/base/form/shrcnJhWu84wwE0XabiAMZUMBXc', shown = null;
+      var shown = null;
       var css = '.fail-card{box-sizing:border-box;width:min(440px,calc(100vw - 32px));margin-top:14px;padding:18px 20px 14px;background:#fdfaf1;color:#2c3245;border-radius:3px;box-shadow:0 12px 34px rgba(0,0,0,.35);text-align:left;font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}'
         + '.fail-card h2{margin:0 0 4px;font:700 18px/1.4 "Songti SC","STSong",serif;letter-spacing:.06em}.fail-card .why{margin:0 0 10px;color:#5a5244}'
         + '.fail-card ul{margin:0 0 12px;padding-left:18px}.fail-card li{margin:3px 0}.fail-card li b{color:#1f4f8f}'
-        + '.fail-card .acts{display:flex;gap:10px;flex-wrap:wrap}.fail-card .acts a,.fail-card .acts button{border:0;padding:8px 16px;border-radius:2px;font-family:inherit;font-size:14px;font-weight:600;line-height:1;cursor:pointer;text-decoration:none}'
-        + '.fail-card .re{background:#1f4f8f;color:#fff}.fail-card .tell{background:transparent;color:#1f4f8f;box-shadow:inset 0 0 0 1.5px rgba(31,79,143,.5)}'
+        + '.fail-card .acts{display:flex;gap:10px;flex-wrap:wrap}.fail-card .acts button{border:0;padding:8px 16px;border-radius:2px;font-family:inherit;font-size:14px;font-weight:600;line-height:1;cursor:pointer;text-decoration:none}'
+        + '.fail-card .re{background:#1f4f8f;color:#fff}'
         + '.fail-card small{display:block;margin-top:10px;color:#9a8f7c;font-size:11px;word-break:break-all}'
         + '.fail-card.float{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9000;margin:0}.fail-card .x{position:absolute;right:8px;top:4px;border:0;background:none;font:22px/1 sans-serif;color:#8a7d64;cursor:pointer}';
       function guess(d) { d = String(d || ''); return /WebGL|webgl|context/.test(d) ? 'gl' : /SyntaxError|Unexpected|is not a function|is not defined|not supported/.test(d) ? 'old' : /fetch|import|module|Load|load|network|Network/.test(d) ? 'load' : 'gl'; }
@@ -87,20 +87,20 @@
         var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/i.test(ua), phone = ios || android;
         var why = { gl: '这个浏览器打不开 PhyChem LiveLab 的 3D 画面。', old: '这个浏览器版本太旧，打不开 PhyChem LiveLab。', load: '有些文件没下载下来，可能是网络不太好。', slow: '加载得有点久，可能是网络不太好，还在继续。' }[kind] || 'PhyChem LiveLab 没能打开。';
         var tips = [];
-        if (file) tips.push('这是<b>源码入口</b>，不能直接双击打开：请运行 <b>npm run dev</b> 后访问 http://127.0.0.1:5188/，或双击项目里的 <b>PhyChem-LiveLab-离线版.html</b>。');
+        // 源码入口（index.html，引用 src/main.js）和打包后的离线版都是 file://：用有没有源码 script 区分，别对离线版误报“源码入口”。
+        var sourceEntry = !!document.querySelector('script[src*="src/main.js"]');
+        if (file && sourceEntry) tips.push('这是<b>源码入口</b>，不能直接双击打开：请运行 <b>npm run dev</b> 后访问 http://127.0.0.1:5188/，或双击项目里的 <b>PhyChem-LiveLab-离线版.html</b>。');
         else {
-          if (kind === 'load' || kind === 'slow') tips.push('看看网络通不通，再点<b>“刷新再试”</b>。还是不行的话：');
+          if (kind === 'load' || kind === 'slow') tips.push(file ? '请确认 <b>books 文件夹</b>和 HTML 放在同一目录，再点<b>“刷新再试”</b>。还是不行的话：' : '看看网络通不通，再点<b>“刷新再试”</b>。还是不行的话：');
           if (wx) tips.push('在微信里：点右上角“···”，选<b>“在浏览器打开”</b>。');
           tips.push('<b>电脑上使用更佳</b>：用新版的 Chrome 或 Edge 打开。');
           if (ios || !phone) tips.push('iPhone、iPad：系统升级到 iOS 15 以上，用 Safari 或 Chrome。');
           if (android || !phone) tips.push('安卓手机：用 Chrome 或手机自带的浏览器。');
         }
-        var diag = '{"page":"' + location.href.slice(0, 200) + '","why":"' + kind + '","browser":"' + ua.replace(/"/g, "'") + '","viewport":"' + innerWidth + 'x' + innerHeight + '@' + (window.devicePixelRatio || 1) + '","error":"' + String(detail || '').replace(/"/g, "'").slice(0, 300) + '"}';
-        var tell = FORM + '?prefill_' + encodeURIComponent('反馈来源') + '=' + encodeURIComponent('打不开：' + why) + '&hide_' + encodeURIComponent('反馈来源') + '=1&prefill_' + encodeURIComponent('诊断信息') + '=' + encodeURIComponent(diag) + '&hide_' + encodeURIComponent('诊断信息') + '=1';
         if (!document.getElementById('fail-css')) { var st = document.createElement('style'); st.id = 'fail-css'; st.textContent = css; document.head.appendChild(st); }
         var el = document.createElement('div'); el.className = 'fail-card' + (inLoader ? '' : ' float'); el.setAttribute('role', 'alert');
         el.innerHTML = (inLoader ? '' : '<button class="x" aria-label="关上">×</button>') + '<h2>' + (kind === 'slow' ? '还在打开…' : inLoader ? '没能打开' : '有些内容没能打开') + '</h2><p class="why">' + why + '</p><ul><li>' + tips.join('</li><li>') + '</li></ul>'
-          + '<div class="acts"><button class="re">刷新再试</button><a class="tell" target="_blank" rel="noopener" href="' + tell + '">告诉我</a></div>' + (detail ? '<small>' + String(detail).replace(/[<>&]/g, '').slice(0, 200) + '</small>' : '');
+          + '<div class="acts"><button class="re">刷新再试</button></div>' + (detail ? '<small>' + String(detail).replace(/[<>&]/g, '').slice(0, 200) + '</small>' : '');
         el.querySelector('.re').onclick = function () { location.reload(); };
         var x = el.querySelector('.x'); if (x) x.onclick = function () { el.parentNode.removeChild(el); };
         if (inLoader) { var m = loader.querySelector('.loader-msg'), b = loader.querySelector('.loader-bar'); if (kind !== 'slow') { if (m) m.style.display = 'none'; if (b) b.style.display = 'none'; } loader.appendChild(el); }

@@ -144,19 +144,31 @@ const bundledPdf = (id) => new Promise((resolve) => {
   document.head.append(s);
 });
 
-/** 这本书用哪种书页：导入的 PDF（离线版：这台电脑上导入的 → 离线包里带的）→ 本地书页图片 → 占位页 */
+/** 项目自带的教材 PDF（public/books/<id>/textbook.pdf）；离线版不能用 fetch 读本地文件，走下面的 books/<id>.js */
+async function builtinPdf(content) {
+  if (OFFLINE) return null;
+  try {
+    const r = await fetch(`${content.base}textbook.pdf`);
+    if (!r.ok || !/pdf/i.test(r.headers.get('content-type') || '')) return null;
+    return await r.arrayBuffer();
+  } catch (e) { return null; }
+}
+
+/** 这本书用哪种书页：用户导入的 PDF（本机）→ 项目自带教材 PDF（离线版为同目录的 books/<id>.js）→ 占位页 */
 export async function createPageSource(content, manifest) {
   const rec = await getPdf(content.id);
   if (rec?.blob) {
-    try { return await PdfSource.open(content.id, await rec.blob.arrayBuffer()); } catch (e) { console.warn('导入的课本打不开，改用占位页', e); }
+    try { return await PdfSource.open(content.id, await rec.blob.arrayBuffer()); } catch (e) { console.warn('导入的课本打不开，改用内置教材', e); }
+  }
+  const builtin = await builtinPdf(content);
+  if (builtin) {
+    try { const src = await PdfSource.open(content.id, builtin); src.builtin = true; return src; } catch (e) { console.warn('内置教材打不开，改用占位页', e); }
   }
   if (OFFLINE) {
     const b = await bundledPdf(content.id);
     if (b) { try { const src = await PdfSource.open(content.id, fromB64(b.data)); src.bundled = true; return src; } catch (e) { console.warn('离线包里的课本打不开，改用占位页', e); } }
     return new PlaceholderSource(content.base, manifest, content.spots);
   }
-  if (new URLSearchParams(location.search).get('pages') === 'placeholder') return new PlaceholderSource(content.base, manifest, content.spots);          // 测试用：假装没有本地书页（导入了 PDF 时仍然用导入的）
-  // 本地书页图片只在开发时用。线上不放书页，而且 Cloudflare 各地的缓存里可能还留着以前的图（删掉的文件最多留一周），不能去探
-  if (import.meta.env.DEV) try { const r = await fetch(`${content.base}lo/${pad(1)}.jpg`, { method: 'HEAD' }); if (r.ok && (r.headers.get('content-type') || '').startsWith('image/')) return new UrlSource(content.base); } catch (e) { /* 没有书页图片 */ }
+  if (new URLSearchParams(location.search).get('pages') === 'placeholder') return new PlaceholderSource(content.base, manifest, content.spots);          // 测试用：假装没有内置教材
   return new PlaceholderSource(content.base, manifest, content.spots);
 }

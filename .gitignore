@@ -6,9 +6,12 @@ dist/
 pdf/**
 !pdf/**/
 !pdf/**/*.目录树.json
-public/books/*/hi
-public/books/*/lo
-public/books/*/mid
+public/books/*/hi/*
+!public/books/*/hi/000.jpg
+public/books/*/lo/*
+!public/books/*/lo/000.jpg
+public/books/*/mid/*
+!public/books/*/mid/000.jpg
 tools/*.private.txt
 tools/figures.json
 

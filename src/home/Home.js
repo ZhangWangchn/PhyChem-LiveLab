@@ -14,12 +14,9 @@ import { viewport } from '../ui/viewport.js';
 // 光：傍晚的太阳从左后方的窗户斜照进来，窗格的影子落在桌上，几件东西拖着长长的影子，光里飘着一点浮尘；屋里别处暗下去。
 //   物理那束白光就是这窗光。进书时光慢慢回到书里白天的样子（两边交接的那一帧是同一个画面）；从书里回来再慢慢暗下来。
 // 屏幕上还有：继续上次 / 接着学（两张便签）、搜一节课或一张活页、活页总览。
-import { feedbackButton, githubButton } from '../ui/community.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { getBook, bookList, bookHref, manifests, fileUrl, OFFLINE } from '../content/index.js';
-import { offlineButton } from './offlinePack.js';
-import { FEATURES } from '../features.js';
 import { stamps, h } from '../ui/Panel.js';
 import { tag, updateTags } from '../ui/tags.js';
 import { progress, bookmark } from './progress.js';
@@ -196,16 +193,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     h('section', { class: 'home-notes' },
       last ? h('a', { class: 'note-card', href: bookHref(last.book) + (last.lesson ? `#live=${last.lesson}` : `#p=${last.page || 0}`) }, h('small', {}, '继续上次'), h('b', {}, last.title), h('span', {}, last.where)) : null,
       next ? h('a', { class: 'note-card next', href: next.href }, h('small', {}, last ? '接着学' : '从这里开始'), h('b', {}, next.title), h('span', {}, next.where)) : null),
-    h('footer', { class: 'home-foot' }, backBtn),          // 摊开一科时的“‹ 全部科目”
-    homeLine([
-      authorCard(),
-      h('a', { class: 'home-link home-wechat', href: 'https://derekfuture.club/', target: '_blank', rel: 'noopener', title: '打开个人微信好友二维码' }, '联系我'),
-      groupCard(),
-    ], [
-      githubButton(), feedbackButton(),
-      OFFLINE ? h('a', { class: 'home-link', href: 'https://livebook.derekfuture.club/', target: '_blank', rel: 'noopener' }, '联网下载新版')
-        : (FEATURES.offline || import.meta.env.DEV) ? offlineButton({ link: true }) : null,
-    ]));
+    h('footer', { class: 'home-foot' }, backBtn));          // 摊开一科时的“‹ 全部科目”
   document.body.append(ui);
   document.querySelector('#loader')?.classList.add('done');
 
@@ -954,48 +942,4 @@ function openOverview(books, manifests, subjects, pagesOk) {
   show(subjects[0].books[0].id);
 }
 
-// 宽屏排成一行，手机把作者与项目链接分成两行。
-function homeLine(contacts, tools) {
-  const sep = () => h('i', { class: 'home-sep', 'aria-hidden': 'true' }, '·');
-  const row = (items) => h('div', { class: 'home-link-row' }, ...items.filter(Boolean).flatMap((item, i) => i ? [sep(), item] : [item]));
-  return h('nav', { class: 'home-line', 'aria-label': '作者与项目' }, row(contacts), sep(), row(tools));
-}
 
-// 交流群：和公众号小签一样，电脑上悬停、手机上点一下弹出二维码。个人微信码不进仓库，只放在发布目录的 public/brand/wechat-qr.png，
-// 打包时随网站和离线版带上；目录里没有这张图（其他学科的工作目录）就不显示入口
-function groupCard() {
-  const img = h('img', { src: fileUrl('/brand/wechat-qr.png'), width: 132, height: 132, alt: '加入交流群的微信二维码' });
-  // 备注的四项：项名在上，例子用小字写在下面（不连成一句话，免得被整句照抄）
-  const item = (name, eg) => h('div', {}, h('b', {}, name), h('span', {}, eg));
-  const card = h('div', { class: 'home-author home-group' },
-    h('div', { class: 'author-qr', role: 'dialog', 'aria-label': '交流群' }, img,
-      h('p', { class: 'group-hope' }, '希望这里聚集的是', h('br', {}), '愿意主动学习 AI、探索教学新方式，', h('br', {}), '并乐于分享真实实践与思考的朋友。'),
-      h('p', { class: 'group-ask' }, '添加微信时，请简单介绍一下自己。'),
-      h('div', { class: 'group-items' }, item('身份', '教师'), item('学段、学科', '高中物理'),
-        item('AI 使用程度', '日常使用'), item('感兴趣的交流方向', 'AI 辅助教学、互动课件制作、AI 编程、教学创新等'))),
-    h('button', { class: 'home-link', 'aria-expanded': 'false', onclick: (e) => { e.stopPropagation(); toggle(); } }, '交流群'));
-  const toggle = (open = !card.classList.contains('open')) => {
-    card.classList.toggle('open', open);
-    card.querySelector('button').setAttribute('aria-expanded', String(open));
-  };
-  addEventListener('pointerdown', (e) => { if (!card.contains(e.target)) toggle(false); });
-  img.addEventListener('error', () => { if (card.previousSibling?.classList?.contains('home-sep')) card.previousSibling.remove(); card.remove(); });
-  return card;
-}
-
-function authorCard() {
-  const card = h('div', { class: 'home-author' },
-    h('div', { class: 'author-qr', role: 'dialog', 'aria-label': '公众号二维码' },
-      h('img', { src: fileUrl('/brand/gzh-qr.jpg'), width: 132, height: 132, alt: '德里克的 AI 教学实验室 公众号二维码' }),
-      h('p', {}, '分享新活页和 AI 教学实践，一起探索未来教育。'),
-      h('small', {}, '微信扫一扫，或在微信里长按识别')),
-    h('button', { class: 'author-chip', 'aria-expanded': 'false', onclick: (e) => { e.stopPropagation(); toggle(); } },
-      h('img', { src: fileUrl('/brand/gzh-avatar.jpg'), width: 30, height: 30, alt: '' }),
-      h('span', {}, h('b', {}, '德里克的 AI 教学实验室'), h('small', {}, '用 AI 做真实的教学实践，一起探索未来教育'))));
-  const toggle = (open = !card.classList.contains('open')) => {
-    card.classList.toggle('open', open);
-    card.querySelector('.author-chip').setAttribute('aria-expanded', String(open));
-  };
-  addEventListener('pointerdown', (e) => { if (!card.contains(e.target)) toggle(false); });
-  return card;
-}

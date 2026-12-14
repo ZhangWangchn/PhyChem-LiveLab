@@ -12,14 +12,14 @@ const QUIET = 'lb-imp-quiet';          // 点过“不用了”：不再自动�
 export function mountImport({ content, manifest, source }) {
   const actions = document.querySelector('#hud-top .hud-actions');
   if (!actions || document.getElementById('btn-import')) return;
-  const imported = source.kind === 'pdf', bundled = !!source.bundled, ed = EDITIONS[content.id];          // bundled：离线版，课本带在离线包里
+  const imported = source.kind === 'pdf' && !source.builtin && !source.bundled, bundled = !!source.bundled, builtin = !!source.builtin, ed = EDITIONS[content.id];          // builtin：项目自带；bundled：离线版自带；imported：用户本机导入
   const pages = ed?.pages ?? manifest.pageCount;
   const bookName = nameOf(content.id, manifest.title);          // 人教版《物理 八年级下册》
   const short = `${bookName}（${ed?.short ?? '2024 年版'}，${pages} 页）`;          // 初中各册都是 2024 年版；高中写在 editions.js 里
-  const btn = el('button', { id: 'btn-import', className: 'chip', textContent: imported ? '课本 ✓' : '导入课本', title: bundled ? '用的是离线包里带的教材 PDF' : imported ? '用的是导入的教材 PDF（只在本机）' : '导入这一版教材的 PDF，换成原书页' });
+  const btn = el('button', { id: 'btn-import', className: 'chip', textContent: imported || builtin || bundled ? '课本 ✓' : '导入课本', title: builtin ? '原书页来自项目内置的教材 PDF' : bundled ? '用的是离线包里带的教材 PDF' : imported ? '用的是导入的教材 PDF（只在本机）' : '导入这一版教材的 PDF，换成原书页' });
   actions.append(btn);
   const copy = document.getElementById('copy');          // 页脚
-  if (copy) copy.textContent = bundled ? '原书页来自离线包里带的教材 PDF' : imported ? '原书页来自导入的教材 PDF，只在本机使用' : source.kind === 'placeholder' ? '需要原书页，可自行导入这一版教材的 PDF' : '课本页面来自本地教材文件，仅供个人学习使用';
+  if (copy) copy.textContent = builtin ? '原书页来自项目内置的教材 PDF，仅供个人学习使用' : bundled ? '原书页来自离线包里带的教材 PDF' : imported ? '原书页来自导入的教材 PDF，只在本机使用' : source.kind === 'placeholder' ? '需要原书页，可自行导入这一版教材的 PDF' : '课本页面来自本地教材文件，仅供个人学习使用';
   const input = el('input', { type: 'file', accept: 'application/pdf,.pdf', hidden: true });
   document.body.append(input);
 
@@ -74,7 +74,8 @@ export function mountImport({ content, manifest, source }) {
 
   btn.onclick = () => {
     if (!tip.hidden && tip.getClientRects().length) return hide();
-    if (!imported) return offer(false);
+    if (!imported && !builtin && !bundled) return offer(false);
+    if (builtin) return show(false, el('p', { textContent: `原书页来自项目内置的教材 PDF：${short}。` }), acts(['换成本机文件', () => input.click()], ['关闭', hide, true]));
     if (bundled) return show(false, el('p', { textContent: `用的是离线包里带的教材 PDF：${short}。` }), acts(['换一份', () => input.click()], ['关闭', hide, true]));
     show(false, el('p', { textContent: `用的是导入的教材 PDF：${short}。只在本机使用。` }),
       acts(['换一份', () => input.click()], ['移除', async () => { await removePdf(content.id); location.reload(); }, true], ['关闭', hide, true]));

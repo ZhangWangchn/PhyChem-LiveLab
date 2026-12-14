@@ -1,7 +1,7 @@
 // 轻量的引导（作者 2026-11-10 选的）：
 //   - 第一次打开活页：右下角视角按钮旁一张小纸条，说怎么转、放大、复位（手机上先说一句“电脑上使用更佳”）；
-//   - 第一次做完一张活页：在“反馈”旁提一句可以带截图告诉我；
-//   - 右下角“?”：点开一张操作说明卡（怎么看、翻书、活页、放映、原书页、反馈）。
+//   - 右下角“?”：点开一张操作说明卡（怎么看、翻书、活页、放映、教材）。
+// 本项目不含反馈/外链入口（已从首页和活页移除），相关引导一并去掉。
 // 纸条每样只出现一次（记在 localStorage），不挡操作，点一下或过几秒自己收起。
 // 自动化测试和录屏（navigator.webdriver）里不出现，免得进截图、动图；地址栏加 ?tips=1 强制出现（看样子用）。
 import { h } from './Panel.js';
@@ -51,15 +51,8 @@ export function firstLesson(stage) {
   }, 1400);
 }
 
-/** 第一次做完一张活页（盖了章）：在“反馈”旁提一句 */
-export function firstStamp() {
-  if (!tipsOn() || seen('feedback')) return;
-  setTimeout(() => {
-    const fb = document.querySelector('#viewctl .lesson-community .feedback-entry');
-    if (!fb || !fb.offsetParent) return;
-    slip('哪里不对、不好用，<b>点这里告诉我</b>，可以带截图', fb, { ms: 7000, key: 'feedback' });
-  }, 1800);
-}
+/** 第一次做完一张活页（盖了章）：本项目无反馈入口，保留空实现兼容 main.js 的监听 */
+export function firstStamp() {}
 
 /** 右下角“?”：一张操作说明卡。再点“?”、点卡外面、按 Esc 都收起 */
 export function helpButton() {
@@ -95,6 +88,5 @@ function helpCard(close) {
     row('活页', touch ? '点书上发光的图翻开；点面板上的“放回书里”合上（地理是“回到地球”）' : '点书上发光的图翻开；Esc（或面板上的“放回书里”）合上；老师演示时，空格暂停'),
     !phone ? row('放映', fs ? '投影上课时可以全屏（也可以按 F11）' : '投影上课时可以全屏：按 F11') : null,
     fs ? h('div', { class: 'hc-acts' }, fs) : null,
-    !phone ? row('原书页', '右上角“导入课本”，选这一版教材的 PDF；文件只在这台电脑上用') : null,
-    row('有问题', '活页右下角“反馈”，可以带截图；首页左下角“反馈与建议”'));
+    !phone ? row('教材', '书页用的是项目内置的人教版教材；右上角也可以导入本机 PDF 替换') : null);
 }

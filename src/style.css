@@ -1199,7 +1199,7 @@ body.geo-in-go :is(.geo-lens-hint, .geo-credit) { --in: 1.15s; }
   #btn-import { display: none; }
 }
 
-/* 首页左下角一行浅色小字（作者 2026-11-10：各种按钮太乱）：作者小签 · 反馈与建议 · GitHub · 下载离线版；活页总览在右上搜索框下面；摊开一科时的“‹ 全部科目”在右下 */
+/* 历史样式：首页左下角那行小字及作者/反馈/二维码卡片已从本项目移除，这里保留样式规则以兼容旧版式，不对应任何可见入口 */
 .home-line { position: absolute; z-index: 2; left: max(22px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); display: flex; align-items: center; flex-wrap: wrap; row-gap: 4px;
   font: 13px/1.2 var(--sans); letter-spacing: .03em; color: rgba(60,50,35,.62); }
 .home-line .home-wechat:hover { text-decoration: none; }
@@ -1220,8 +1220,7 @@ body:not(.mood) .home-link:hover, body:not(.mood) .home-line .feedback-entry:hov
 .home-line .author-chip small { display: none; }
 .home-line .author-chip:hover b { color: #fff3d6; text-decoration: underline; text-underline-offset: 4px; }
 .home-line .author-qr { text-shadow: none; left: -6px; bottom: calc(100% + 12px); }
-/* 交流群卡片：和公众号卡一样竖排居中，在入口正上方；手机上入口在右半边，卡片右对齐免得出屏。
-   宋体那句是愿景；备注的四项：短的三项排一行，最长的交流方向独占一行；项名在上、例子小字在下，不画线、不加底色 */
+/* 历史样式：交流群卡片已随首页联系方式一并移除，保留规则仅为兼容旧版式 */
 .home-group .author-qr { width: 280px; }
 .home-group .group-hope { margin: 12px 0 0; font: 13px/1.7 var(--song); color: #2c3245; }
 .home-group .group-ask { margin: 12px 0 0; font: 12px/1.5 var(--sans); color: #7a6e57; }

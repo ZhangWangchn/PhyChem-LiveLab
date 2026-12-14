@@ -17,7 +17,7 @@ export function websitePublic(builtAt) {
         fs.cpSync(path.join(pub, name), path.join(dir, name), { recursive: true, dereference: true });
       }
       for (const id of fs.readdirSync(path.join(pub, 'books'))) {
-        for (const rel of ['book.json', ...coverSizes.map(size => size + '/000.jpg')]) {
+        for (const rel of ['book.json', 'textbook.pdf', ...coverSizes.map(size => size + '/000.jpg')]) {
           const src = path.join(pub, 'books', id, rel);
           if (!fs.existsSync(src)) continue;
           const dest = path.join(dir, 'books', id, rel);
