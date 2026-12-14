@@ -138,6 +138,7 @@ class PlaceholderSource {
 // 离线包里带的课本：books/<id>.js 里是 PDF 的 base64（双击打开的网页只能用 <script> 读同一个文件夹里的东西）
 const bundledPdf = (id) => new Promise((resolve) => {
   const s = Object.assign(document.createElement('script'), { src: `books/${id}.js` });
+  s.dataset.optionalPdf = '1';          // 没带 PDF 是正常情况：别让 index.html 的全局报错卡把它当成“文件没下载下来”
   s.onload = () => { const b = window.__LB_PDF__?.[id]; if (b) delete window.__LB_PDF__[id]; resolve(b || null); s.remove(); };
   s.onerror = () => { resolve(null); s.remove(); };
   document.head.append(s);

@@ -15,7 +15,10 @@ const b64 = (f) => fs.readFileSync(f).toString('base64');
 const MIME = { jpg: 'image/jpeg', png: 'image/png' };
 // 封面大图缩到 1000 高、质量 76 再放进来：原图 1450×2048 一张近 1 MB，十几本书就 8 MB 多（地理加进来以后离线版超过了 Cloudflare 单个文件 25 MiB 的上限）；
 // 书桌、书圈、合上的书在屏幕上都用不到那么清楚。用 macOS 自带的 sips，缩不了就照原图放
+// 课本书页不入库：没有导入 PDF、没渲染封面时，用一张素色占位封面代替，离线版照样能生成、能打开。
+const FALLBACK_COVER = path.resolve('public/brand/cover-placeholder.jpg');
 const coverB64 = (f) => {
+  if (!fs.existsSync(f)) return b64(FALLBACK_COVER);
   try { const out = path.join(os.tmpdir(), `lb-cover-${f.replace(/[^\w.]/g, '_')}`); execFileSync('sips', ['-Z', '1000', '-s', 'format', 'jpeg', '-s', 'formatOptions', '76', f, '--out', out], { stdio: 'ignore' }); return fs.readFileSync(out).toString('base64'); }
   catch { return b64(f); }
 };
